@@ -20,7 +20,7 @@ function doGet() {
       .setTitle('Unauthorized');
   }
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('ICICI Transaction Lookup')
+    .setTitle('Transaction Confirmation')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
