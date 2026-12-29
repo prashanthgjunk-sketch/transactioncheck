@@ -4,8 +4,8 @@ const DEFAULT_DAYS = 7;
 
 // Static allowlist of Gmail addresses (lowercase)
 const ALLOWED_EMAILS = [
-  'prashanth.gopinath@gmail.com',
   'jayaram.accts@gmail.com',
+  'prashanth.gopinath@gmail.com',
   'theshore@trishvam.com',
 ];
 // =================================================
