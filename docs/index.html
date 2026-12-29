@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,6 +19,7 @@
     pre { margin-top: 20px; padding: 14px; background: #f6f8fa; border-radius: 6px; white-space: pre-wrap; font-size: 14px; display: none; }
   </style>
 </head>
+
 <body>
   <h2>Transaction Confirmation</h2>
 
@@ -45,11 +47,14 @@
     const GOOGLE_CLIENT_ID = '1001898788090-p9scl0npcjdvjp6h3atvvvldp7rt6tl1.apps.googleusercontent.com';
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwHkdoRH_0jNyfXlScnGtATE1Ly1Azea0mWTWMmdz0OETHnjbqCX_QkTirR7eD9DUUIFA/exec';
     let idToken = '';
+    let tokenExp = 0;
+    let pendingResolve = null;
 
     window.onload = function () {
       google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: handleCredentialResponse,
+        auto_select: true,
       });
       google.accounts.id.renderButton(
         document.getElementById('g_id_signin'),
@@ -60,17 +65,41 @@
     function handleCredentialResponse(response) {
       idToken = response.credential;
       const payload = JSON.parse(atob(idToken.split('.')[1]));
+      tokenExp = payload.exp || 0;
       document.getElementById('user-email').textContent = payload.email || '';
       document.getElementById('auth-box').style.display = 'none';
       document.getElementById('app-box').style.display = 'block';
+      if (pendingResolve) {
+        const r = pendingResolve;
+        pendingResolve = null;
+        r(true);
+      }
     }
 
     function signOut() {
       idToken = '';
+      tokenExp = 0;
       google.accounts.id.disableAutoSelect();
       document.getElementById('app-box').style.display = 'none';
       document.getElementById('auth-box').style.display = 'block';
       document.getElementById('out').style.display = 'none';
+    }
+
+    function refreshTokenIfNeeded() {
+      if (idToken && Date.now() / 1000 < tokenExp - 60) {
+        return Promise.resolve(true);
+      }
+      return new Promise((resolve) => {
+        pendingResolve = resolve;
+        google.accounts.id.prompt((notification) => {
+          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+            if (pendingResolve) {
+              pendingResolve = null;
+              resolve(false);
+            }
+          }
+        });
+      });
     }
 
     async function search(e) {
@@ -83,10 +112,21 @@
       out.style.display = 'block';
       out.textContent = 'Searching...';
 
+      const ok = await refreshTokenIfNeeded();
+      if (!ok) {
+        btn.disabled = false;
+        signOut();
+        return;
+      }
+
       try {
         const url = `${APPS_SCRIPT_URL}?q=${encodeURIComponent(q)}&token=${encodeURIComponent(idToken)}`;
         const res = await fetch(url);
         const data = await res.json();
+        if (data.result && data.result.includes('invalid-token')) {
+          signOut();
+          return;
+        }
         out.textContent = data.result || 'No response';
       } catch (err) {
         out.textContent = 'Error: ' + err.message;
@@ -96,4 +136,5 @@
     }
   </script>
 </body>
+
 </html>
