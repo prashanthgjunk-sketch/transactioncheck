@@ -52,7 +52,21 @@ function logUnauthorizedAccess(email, source) {
   }
 }
 
-function doGet() {
+function doGet(e) {
+  const q = e && e.parameter ? e.parameter.q : '';
+  const idToken = e && e.parameter ? e.parameter.token : '';
+  if (q || idToken) {
+    const auth = verifyGoogleToken(idToken);
+    if (!auth.ok) {
+      logUnauthorizedAccess(auth.email, 'api');
+      return ContentService.createTextOutput(
+        JSON.stringify({ result: `Unauthorized. ${auth.email} is not on the access list.` })
+      ).setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput(
+      JSON.stringify({ result: lookupTransaction(q) })
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Transaction Confirmation')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
