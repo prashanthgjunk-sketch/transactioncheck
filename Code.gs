@@ -87,8 +87,8 @@ function lookupTransaction(rawText) {
   const { txnQuery, dateFilter } = parseQuery(rawText || '');
   if (!txnQuery) return 'Please provide a transaction ID.';
 
-  const gmailQuery = `from:${SENDER_EMAIL} ${dateFilter} "${txnQuery}"`;
-  const threads = GmailApp.search(gmailQuery, 0, 10);
+  const gmailQuery = `from:${SENDER_EMAIL} ${dateFilter}`;
+  const threads = GmailApp.search(gmailQuery, 0, 50);
 
   const matches = [];
   for (const thread of threads) {
@@ -139,20 +139,22 @@ function parseQuery(text) {
  */
 function extractTransaction(body, txnQuery) {
   const normalized = body.replace(/\s+/g, ' ');
-  if (!normalized.toLowerCase().includes(txnQuery.toLowerCase())) {
-    return null;
-  }
-
   const amountMatch = normalized.match(/Rs\.\s*([\d,]+\.\d{2})/i);
   const dateMatch = normalized.match(/\bon\s+(\d{1,2}-[A-Za-z]{3}-\d{2,4})\b/i);
   const infoMatch = normalized.match(/Info:\s*(.+?)(?:\.(?:\s|$)|$)/i);
 
   if (!amountMatch || !infoMatch) return null;
 
+  const info = infoMatch[1].trim();
+  const q = txnQuery.toLowerCase();
+  const tokens = info.toLowerCase().split(/[-*_\s/]+/);
+  const matched = info.toLowerCase().endsWith(q) || tokens.some(t => t.endsWith(q)) || info.toLowerCase().includes(q);
+  if (!matched) return null;
+
   return {
     amount: amountMatch[1].trim(),
     date: dateMatch ? dateMatch[1].trim() : 'N/A',
-    info: infoMatch[1].trim(),
+    info,
   };
 }
 
