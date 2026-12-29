@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 48px auto; padding: 0 16px; }
+    h2 { margin-bottom: 6px; }
+    p.hint { color: #666; font-size: 13px; margin-top: 0; }
+    .row { display: flex; gap: 8px; margin-top: 16px; }
+    input { flex: 1; padding: 10px; font-size: 15px; border: 1px solid #ccc; border-radius: 6px; }
+    button { padding: 10px 18px; font-size: 15px; background: #1677ff; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    pre { margin-top: 20px; padding: 14px; background: #f6f8fa; border-radius: 6px; white-space: pre-wrap; font-size: 14px; display: none; }
+  </style>
+</head>
+<body>
+  <h2>Transaction Lookup</h2>
+  <p class="hint">Default: last 7 days. Optional: <code>1m</code>, <code>2m</code>, or <code>2026-12-01..2026-12-28</code></p>
+
+  <form class="row" onsubmit="search(event)">
+    <input id="q" type="text" placeholder="e.g. CITIN26780489160" required autofocus />
+    <button id="btn" type="submit">Search</button>
+  </form>
+
+  <pre id="out"></pre>
+
+  <script>
+    function search(e) {
+      e.preventDefault();
+      const q = document.getElementById('q').value.trim();
+      const btn = document.getElementById('btn');
+      const out = document.getElementById('out');
+
+      btn.disabled = true;
+      out.style.display = 'block';
+      out.textContent = 'Searching...';
+
+      google.script.run
+        .withSuccessHandler(res => {
+          out.textContent = res;
+          btn.disabled = false;
+        })
+        .withFailureHandler(err => {
+          out.textContent = 'Error: ' + err.message;
+          btn.disabled = false;
+        })
+        .searchFromUI(q);
+    }
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ICICI Transaction Lookup - Loading...</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      text-align: center;
+      background: white;
+      padding: 40px;
+      border-radius: 10px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      max-width: 460px;
+      width: 90%;
+    }
+    h1 { color: #333; margin-bottom: 16px; font-size: 24px; }
+    p { color: #666; font-size: 14px; margin-top: 12px; }
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    a { color: #667eea; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ICICI Transaction Lookup</h1>
+    <div class="spinner"></div>
+    <p>Redirecting to app... <a id="fallback" href="https://script.google.com/macros/s/AKfycbwHkdoRH_0jNyfXlScnGtATE1Ly1Azea0mWTWMmdz0OETHnjbqCX_QkTirR7eD9DUUIFA/exec">Click here</a> if not redirected.</p>
+  </div>
+  <script>
+    window.location.replace("https://script.google.com/macros/s/AKfycbwHkdoRH_0jNyfXlScnGtATE1Ly1Azea0mWTWMmdz0OETHnjbqCX_QkTirR7eD9DUUIFA/exec");
+  </script>
+</body>
+</html>
+
