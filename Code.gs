@@ -9,13 +9,34 @@ const ALLOWED_EMAILS = [
 ];
 // =================================================
 
-function isAuthorizedEmail() {
+function isAuthorizedEmail(source) {
   const email = (Session.getActiveUser().getEmail() || '').toLowerCase();
-  return email !== '' && ALLOWED_EMAILS.includes(email);
+  if (email !== '' && ALLOWED_EMAILS.includes(email)) {
+    return true;
+  }
+  logUnauthorizedAccess(email || 'anonymous/unknown', source || 'unknown');
+  return false;
+}
+
+function logUnauthorizedAccess(email, source) {
+  const timestamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss z');
+  console.warn(`Unauthorized access attempt: email=${email}, source=${source}, time=${timestamp}`);
+  try {
+    const ownerEmail = Session.getEffectiveUser().getEmail();
+    if (ownerEmail) {
+      MailApp.sendEmail({
+        to: ownerEmail,
+        subject: '[Security Alert] Unauthorized access attempt - Transaction Confirmation',
+        body: `An unauthorized Google account attempted to access Transaction Confirmation.\n\nAccount: ${email}\nSource: ${source}\nTime: ${timestamp}`,
+      });
+    }
+  } catch (err) {
+    console.error('Failed to send security alert email:', err);
+  }
 }
 
 function doGet() {
-  if (!isAuthorizedEmail()) {
+  if (!isAuthorizedEmail('doGet')) {
     return HtmlService.createHtmlOutput('<h3>Unauthorized</h3><p>Your Google account is not on the access list.</p>')
       .setTitle('Unauthorized');
   }
@@ -26,7 +47,7 @@ function doGet() {
 
 // Called by Index.html via google.script.run
 function searchFromUI(rawText) {
-  if (!isAuthorizedEmail()) {
+  if (!isAuthorizedEmail('searchFromUI')) {
     return 'Unauthorized. Your Google account is not on the access list.';
   }
   return lookupTransaction(rawText);
