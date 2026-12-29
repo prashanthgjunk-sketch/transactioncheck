@@ -2,7 +2,10 @@
 const SENDER_EMAIL = 'alert@icici.bank.in';
 const DEFAULT_DAYS = 7;
 
-// Static allowlist of Gmail addresses (lowercase)
+// Google OAuth 2.0 Web Client ID (from Google Cloud Console -> Credentials)
+const GOOGLE_CLIENT_ID = '1001898788090-p9scl0npcjdvjp6h3atvvvldp7rt6tl1.apps.googleusercontent.com';
+
+// Static allowlist of Gmail / Google Workspace addresses (lowercase)
 const ALLOWED_EMAILS = [
   'jayaram.accts@gmail.com',
   'prashanth.gopinath@gmail.com',
@@ -10,13 +13,26 @@ const ALLOWED_EMAILS = [
 ];
 // =================================================
 
-function isAuthorizedEmail(source) {
-  const email = (Session.getActiveUser().getEmail() || '').toLowerCase();
-  if (email !== '' && ALLOWED_EMAILS.includes(email)) {
-    return true;
+function verifyGoogleToken(idToken) {
+  if (!idToken) return { ok: false, email: 'anonymous/no-token' };
+  try {
+    const res = UrlFetchApp.fetch(
+      'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken),
+      { muteHttpExceptions: true }
+    );
+    if (res.getResponseCode() !== 200) {
+      return { ok: false, email: 'invalid-token' };
+    }
+    const info = JSON.parse(res.getContentText());
+    if (info.aud !== GOOGLE_CLIENT_ID || String(info.email_verified) !== 'true') {
+      return { ok: false, email: info.email || 'unverified-token' };
+    }
+    const email = (info.email || '').toLowerCase();
+    return { ok: ALLOWED_EMAILS.includes(email), email };
+  } catch (err) {
+    console.error('Token verification failed:', err);
+    return { ok: false, email: 'token-error' };
   }
-  logUnauthorizedAccess(email || 'anonymous/unknown', source || 'unknown');
-  return false;
 }
 
 function logUnauthorizedAccess(email, source) {
@@ -37,19 +53,17 @@ function logUnauthorizedAccess(email, source) {
 }
 
 function doGet() {
-  if (!isAuthorizedEmail('doGet')) {
-    return HtmlService.createHtmlOutput('<h3>Unauthorized</h3><p>Your Google account is not on the access list.</p>')
-      .setTitle('Unauthorized');
-  }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Transaction Confirmation')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 // Called by Index.html via google.script.run
-function searchFromUI(rawText) {
-  if (!isAuthorizedEmail('searchFromUI')) {
-    return 'Unauthorized. Your Google account is not on the access list.';
+function searchFromUI(rawText, idToken) {
+  const auth = verifyGoogleToken(idToken);
+  if (!auth.ok) {
+    logUnauthorizedAccess(auth.email, 'searchFromUI');
+    return `Unauthorized. ${auth.email} is not on the access list.`;
   }
   return lookupTransaction(rawText);
 }

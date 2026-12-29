@@ -2,6 +2,7 @@
 <html>
 <head>
   <base target="_top">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 480px; margin: 48px auto; padding: 0 16px; }
     h2 { margin-bottom: 6px; }
@@ -10,21 +11,65 @@
     input { flex: 1; padding: 10px; font-size: 15px; border: 1px solid #ccc; border-radius: 6px; }
     button { padding: 10px 18px; font-size: 15px; background: #1677ff; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
     button:disabled { opacity: 0.6; cursor: wait; }
+    button.secondary { background: #f0f0f0; color: #333; font-size: 12px; padding: 4px 10px; }
+    .user-bar { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #555; margin-bottom: 12px; }
     pre { margin-top: 20px; padding: 14px; background: #f6f8fa; border-radius: 6px; white-space: pre-wrap; font-size: 14px; display: none; }
   </style>
 </head>
 <body>
-  <h2>Transaction Lookup</h2>
-  <p class="hint">Default: last 7 days. Optional: <code>1m</code>, <code>2m</code>, or <code>2026-12-01..2026-12-28</code></p>
+  <h2>Transaction Confirmation</h2>
 
-  <form class="row" onsubmit="search(event)">
-    <input id="q" type="text" placeholder="e.g. CITIN26780489160" required autofocus />
-    <button id="btn" type="submit">Search</button>
-  </form>
+  <div id="auth-box" style="margin-top: 20px;">
+    <p class="hint">Sign in with your authorized Google account to continue.</p>
+    <div id="g_id_signin"></div>
+  </div>
 
-  <pre id="out"></pre>
+  <div id="app-box" style="display: none;">
+    <div class="user-bar">
+      <span id="user-email"></span>
+      <button type="button" class="secondary" onclick="signOut()">Sign out</button>
+    </div>
+    <p class="hint">Default: last 7 days. Optional: <code>1m</code>, <code>2m</code>, or <code>2026-12-01..2026-12-28</code></p>
+
+    <form class="row" onsubmit="search(event)">
+      <input id="q" type="text" placeholder="e.g. CITIN26780489160" required autofocus />
+      <button id="btn" type="submit">Search</button>
+    </form>
+
+    <pre id="out"></pre>
+  </div>
 
   <script>
+    const GOOGLE_CLIENT_ID = '1001898788090-p9scl0npcjdvjp6h3atvvvldp7rt6tl1.apps.googleusercontent.com';
+    let idToken = '';
+
+    window.onload = function () {
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleCredentialResponse,
+      });
+      google.accounts.id.renderButton(
+        document.getElementById('g_id_signin'),
+        { theme: 'outline', size: 'large' }
+      );
+    };
+
+    function handleCredentialResponse(response) {
+      idToken = response.credential;
+      const payload = JSON.parse(atob(idToken.split('.')[1]));
+      document.getElementById('user-email').textContent = payload.email || '';
+      document.getElementById('auth-box').style.display = 'none';
+      document.getElementById('app-box').style.display = 'block';
+    }
+
+    function signOut() {
+      idToken = '';
+      google.accounts.id.disableAutoSelect();
+      document.getElementById('app-box').style.display = 'none';
+      document.getElementById('auth-box').style.display = 'block';
+      document.getElementById('out').style.display = 'none';
+    }
+
     function search(e) {
       e.preventDefault();
       const q = document.getElementById('q').value.trim();
@@ -44,9 +89,8 @@
           out.textContent = 'Error: ' + err.message;
           btn.disabled = false;
         })
-        .searchFromUI(q);
+        .searchFromUI(q, idToken);
     }
   </script>
 </body>
 </html>
-
