@@ -23,7 +23,7 @@ function logUnauthorizedAccess(email, source) {
   const timestamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss z');
   console.warn(`Unauthorized access attempt: email=${email}, source=${source}, time=${timestamp}`);
   try {
-    const ownerEmail = ALLOWED_EMAILS[0];
+    const ownerEmail = Session.getEffectiveUser().getEmail();
     if (ownerEmail) {
       MailApp.sendEmail({
         to: ownerEmail,
