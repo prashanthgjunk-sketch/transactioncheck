@@ -6,6 +6,7 @@ const DEFAULT_DAYS = 7;
 const ALLOWED_EMAILS = [
   'prashanth.gopinath@gmail.com',
   'jayaram.accts@gmail.com',
+  'theshore@trishvam.com',
 ];
 // =================================================
 
