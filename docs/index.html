@@ -145,6 +145,22 @@
       color: #fff;
       border-color: var(--primary);
     }
+    .date-range {
+      display: none;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .date-range input[type="date"] {
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .date-range span { font-size: 12px; color: var(--muted); }
 
     .result { margin-top: 20px; display: none; }
     .receipt {
@@ -233,6 +249,12 @@
             <button type="button" class="win-btn active" onclick="setWindow('', this)">Last 7 days</button>
             <button type="button" class="win-btn" onclick="setWindow('1m', this)">1 month</button>
             <button type="button" class="win-btn" onclick="setWindow('2m', this)">2 months</button>
+            <button type="button" class="win-btn" onclick="setWindow('custom', this)">Custom range</button>
+          </div>
+          <div id="date-range" class="date-range">
+            <input id="from-date" type="date" aria-label="From date" />
+            <span>to</span>
+            <input id="to-date" type="date" aria-label="To date" />
           </div>
         </form>
 
@@ -265,6 +287,7 @@
       selectedWindow = win;
       document.querySelectorAll('.win-btn').forEach(b => b.classList.remove('active'));
       el.classList.add('active');
+      document.getElementById('date-range').style.display = win === 'custom' ? 'flex' : 'none';
     }
 
     function handleCredentialResponse(response) {
@@ -351,8 +374,14 @@
     async function search(e) {
       e.preventDefault();
       const raw = document.getElementById('q').value.trim();
-      const query = selectedWindow && !/\b\d+\s*(m|month|months)\b|\.\./i.test(raw)
-        ? `${raw} ${selectedWindow}`
+      let suffix = selectedWindow;
+      if (selectedWindow === 'custom') {
+        const from = document.getElementById('from-date').value;
+        const to = document.getElementById('to-date').value;
+        suffix = (from && to) ? `${from}..${to}` : '';
+      }
+      const query = suffix && !/\b\d+\s*(m|month|months)\b|\.\./i.test(raw)
+        ? `${raw} ${suffix}`
         : raw;
 
       const btn = document.getElementById('btn');
