@@ -10,6 +10,9 @@ const ALLOWED_EMAILS = [
   'jayaram.accts@gmail.com',
   'prashanth.gopinath@gmail.com',
   'theshore@trishvam.com',
+  'am.atithipy@gmail.com',
+  'rm.theshore@trishvam.com',
+  'rm.lamontana@tgihotels.com',
 ];
 // =================================================
 
@@ -103,7 +106,14 @@ function lookupTransaction(rawText) {
   if (matches.length > 1) {
     return `Multiple matches found (${matches.length}). Please send the full transaction ID.`;
   }
-  return `TransactionId: ${matches[0].info}\nAmount: Rs. ${matches[0].amount}\nDate: ${matches[0].date}`;
+  const m = matches[0];
+  return [
+    `Date: ${m.date}`,
+    `Amount: Rs. ${m.amount}`,
+    `Reference: ${m.reference}`,
+    `Sender: ${m.sender}`,
+    `Remarks: ${m.remarks}`,
+  ].join('\n');
 }
 
 /**
@@ -137,6 +147,44 @@ function parseQuery(text) {
 /**
  * Extracts Amount and Info from ICICI alert email body.
  */
+function parseInfo(info) {
+  const dashParts = info.split('-').map(s => s.trim());
+  if ((dashParts[0] === 'NEFT' || dashParts[0] === 'RTGS') && dashParts.length >= 3) {
+    return {
+      reference: dashParts[1] || info,
+      sender: dashParts[2] || 'N/A',
+      remarks: dashParts.slice(3).filter(Boolean).join(' - ') || dashParts[0],
+    };
+  }
+
+  const starParts = info.split('*').map(s => s.trim()).filter(Boolean);
+  if (starParts[0] === 'UPI' && starParts.length >= 2) {
+    const vpa = starParts[3] || '';
+    const bank = starParts[4] || '';
+    return {
+      reference: starParts[1],
+      sender: [vpa, bank].filter(Boolean).join(' · ') || 'UPI',
+      remarks: starParts[2] || 'UPI',
+    };
+  }
+  if (starParts[0] === 'BIL' && starParts[1] === 'INFT' && starParts.length >= 3) {
+    return {
+      reference: starParts[2],
+      sender: 'ICICI Internal (INFT)',
+      remarks: starParts.slice(3).join(' ') || 'INFT',
+    };
+  }
+  if (starParts[0] === 'INF' && starParts.length >= 3) {
+    return {
+      reference: starParts[2],
+      sender: starParts[3] || 'INF',
+      remarks: starParts.slice(4).join(' ') || starParts[1],
+    };
+  }
+
+  return { reference: info, sender: 'N/A', remarks: info };
+}
+
 function extractTransaction(body, txnQuery) {
   const normalized = body.replace(/\s+/g, ' ');
   const amountMatch = normalized.match(/Rs\.\s*([\d,]+\.\d{2})/i);
@@ -151,10 +199,13 @@ function extractTransaction(body, txnQuery) {
   const matched = info.toLowerCase().endsWith(q) || tokens.some(t => t.endsWith(q)) || info.toLowerCase().includes(q);
   if (!matched) return null;
 
+  const parsed = parseInfo(info);
   return {
     amount: amountMatch[1].trim(),
     date: dateMatch ? dateMatch[1].trim() : 'N/A',
-    info,
+    reference: parsed.reference,
+    sender: parsed.sender,
+    remarks: parsed.remarks,
   };
 }
 
