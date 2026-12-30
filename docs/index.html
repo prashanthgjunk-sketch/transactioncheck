@@ -330,41 +330,38 @@
       });
     }
 
-    function renderResult(text) {
+    function renderResult(data) {
       const out = document.getElementById('out');
       out.style.display = 'block';
 
-      if (text.startsWith('Date:')) {
-        const map = {};
-        text.split('\n').forEach(line => {
-          const idx = line.indexOf(':');
-          if (idx > 0) map[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
-        });
+      if (data.status === 'ok' && data.transaction) {
+        const t = data.transaction;
         out.innerHTML = `
           <div class="receipt">
             <div class="receipt-head">
               <span>✓ CREDIT CONFIRMED</span>
-              <span>${escapeHtml(map['Date'] || '')}</span>
+              <span>${escapeHtml(t.date || '')}</span>
             </div>
-            <div class="receipt-amount">${escapeHtml(map['Amount'] || '')}</div>
+            <div class="receipt-amount">Rs. ${escapeHtml(t.amount || '')}</div>
             <div class="receipt-rows">
-              <div class="receipt-row"><span class="k">Reference</span><span class="v">${escapeHtml(map['Reference'] || '')}</span></div>
-              <div class="receipt-row"><span class="k">Sender</span><span class="v">${escapeHtml(map['Sender'] || '')}</span></div>
-              <div class="receipt-row"><span class="k">Remarks</span><span class="v">${escapeHtml(map['Remarks'] || '')}</span></div>
+              <div class="receipt-row"><span class="k">Reference</span><span class="v">${escapeHtml(t.reference || '')}</span></div>
+              <div class="receipt-row"><span class="k">Sender</span><span class="v">${escapeHtml(t.sender || '')}</span></div>
+              <div class="receipt-row"><span class="k">Remarks</span><span class="v">${escapeHtml(t.remarks || '')}</span></div>
             </div>
           </div>`;
         return;
       }
 
-      if (text.startsWith('Multiple matches')) {
-        out.innerHTML = `<div class="alert warn">${escapeHtml(text)}</div>`;
+      const msg = data.message || 'No response';
+      if (data.status === 'multiple') {
+        out.innerHTML = `<div class="alert warn">${escapeHtml(msg)}</div>`;
         return;
       }
-      if (text.startsWith('Unauthorized')) {
-        out.innerHTML = `<div class="alert err">${escapeHtml(text)}</div>`;
+      if (data.status === 'unauthorized') {
+        out.innerHTML = `<div class="alert err">${escapeHtml(msg)}</div>`;
         return;
       }
-      out.innerHTML = `<div class="alert info">${escapeHtml(text)}</div>`;
+      out.innerHTML = `<div class="alert info">${escapeHtml(msg)}</div>`;
     }
 
     function escapeHtml(s) {
@@ -402,11 +399,11 @@
         const url = `${APPS_SCRIPT_URL}?q=${encodeURIComponent(query)}&token=${encodeURIComponent(idToken)}`;
         const res = await fetch(url);
         const data = await res.json();
-        if (data.result && data.result.includes('invalid-token')) {
+        if (data.status === 'unauthorized' && data.message && data.message.includes('invalid-token')) {
           signOut();
           return;
         }
-        renderResult(data.result || 'No response');
+        renderResult(data);
       } catch (err) {
         out.innerHTML = `<div class="alert err">Error: ${escapeHtml(err.message)}</div>`;
       } finally {

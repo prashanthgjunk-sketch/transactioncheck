@@ -62,17 +62,18 @@ function doGet(e) {
     const auth = verifyGoogleToken(idToken);
     if (!auth.ok) {
       logUnauthorizedAccess(auth.email, 'api');
-      return ContentService.createTextOutput(
-        JSON.stringify({ result: `Unauthorized. ${auth.email} is not on the access list.` })
-      ).setMimeType(ContentService.MimeType.JSON);
+      return jsonResponse({ status: 'unauthorized', message: `Unauthorized. ${auth.email} is not on the access list.` });
     }
-    return ContentService.createTextOutput(
-      JSON.stringify({ result: lookupTransaction(q) })
-    ).setMimeType(ContentService.MimeType.JSON);
+    return jsonResponse(lookupTransaction(q));
   }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Transaction Confirmation')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 // Called by Index.html via google.script.run
@@ -88,7 +89,7 @@ function searchFromUI(rawText, idToken) {
 // Shared by both Telegram doPost() and Web UI searchFromUI()
 function lookupTransaction(rawText) {
   const { txnQuery, dateFilter } = parseQuery(rawText || '');
-  if (!txnQuery) return 'Please provide a transaction ID.';
+  if (!txnQuery) return { status: 'error', message: 'Please provide a transaction ID.' };
 
   const gmailQuery = `from:${SENDER_EMAIL} ${dateFilter}`;
   const threads = GmailApp.search(gmailQuery, 0, 50);
@@ -102,18 +103,15 @@ function lookupTransaction(rawText) {
     }
   }
 
-  if (matches.length === 0) return 'No transaction found';
+  if (matches.length === 0) return { status: 'not_found', message: 'No transaction found' };
   if (matches.length > 1) {
-    return `Multiple matches found (${matches.length}). Please send the full transaction ID.`;
+    return {
+      status: 'multiple',
+      count: matches.length,
+      message: `Multiple matches found (${matches.length}). Please send the full transaction ID.`,
+    };
   }
-  const m = matches[0];
-  return [
-    `Date: ${m.date}`,
-    `Amount: Rs. ${m.amount}`,
-    `Reference: ${m.reference}`,
-    `Sender: ${m.sender}`,
-    `Remarks: ${m.remarks}`,
-  ].join('\n');
+  return { status: 'ok', transaction: matches[0] };
 }
 
 /**
