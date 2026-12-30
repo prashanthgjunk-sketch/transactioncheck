@@ -149,6 +149,7 @@ function parseInfo(info) {
   const dashParts = info.split('-').map(s => s.trim());
   if ((dashParts[0] === 'NEFT' || dashParts[0] === 'RTGS') && dashParts.length >= 3) {
     return {
+      rail: dashParts[0],
       reference: dashParts[1] || info,
       sender: dashParts[2] || 'N/A',
       remarks: dashParts.slice(3).filter(Boolean).join(' - ') || dashParts[0],
@@ -160,6 +161,7 @@ function parseInfo(info) {
     const vpa = starParts[3] || '';
     const bank = starParts[4] || '';
     return {
+      rail: 'UPI',
       reference: starParts[1],
       sender: [vpa, bank].filter(Boolean).join(' · ') || 'UPI',
       remarks: starParts[2] || 'UPI',
@@ -167,6 +169,7 @@ function parseInfo(info) {
   }
   if (starParts[0] === 'BIL' && starParts[1] === 'INFT' && starParts.length >= 3) {
     return {
+      rail: 'INFT',
       reference: starParts[2],
       sender: 'ICICI Internal (INFT)',
       remarks: starParts.slice(3).join(' ') || 'INFT',
@@ -174,13 +177,20 @@ function parseInfo(info) {
   }
   if (starParts[0] === 'INF' && starParts.length >= 3) {
     return {
+      rail: starParts[1] || 'INF',
       reference: starParts[2],
       sender: starParts[3] || 'INF',
       remarks: starParts.slice(4).join(' ') || starParts[1],
     };
   }
+  if (info.toUpperCase().startsWith('BY CASH')) {
+    return { rail: 'CASH', reference: info, sender: info.replace(/^BY CASH\s*-?\s*/i, '') || 'Cash', remarks: 'Cash Deposit' };
+  }
+  if (starParts[0] === 'EZY') {
+    return { rail: 'POS', reference: starParts[1] || info, sender: 'ICICI POS', remarks: info };
+  }
 
-  return { reference: info, sender: 'N/A', remarks: info };
+  return { rail: 'OTHER', reference: info, sender: 'N/A', remarks: info };
 }
 
 function extractTransaction(body, txnQuery) {
@@ -201,6 +211,7 @@ function extractTransaction(body, txnQuery) {
   return {
     amount: amountMatch[1].trim(),
     date: dateMatch ? dateMatch[1].trim() : 'N/A',
+    rail: parsed.rail,
     reference: parsed.reference,
     sender: parsed.sender,
     remarks: parsed.remarks,
